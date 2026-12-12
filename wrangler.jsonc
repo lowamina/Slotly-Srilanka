@@ -1,6 +1,6 @@
 {
   // Cloudflare Workers settings: serve this folder as a static website.
-  "name": "slotly",
+  "name": "slotlysrilanka",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./",
