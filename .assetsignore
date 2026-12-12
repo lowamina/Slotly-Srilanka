@@ -1,0 +1,9 @@
+# Files that stay in GitHub but are not put on the website
+.git
+.gitignore
+.assetsignore
+wrangler.jsonc
+netlify.toml
+README.md
+supabase
+node_modules
