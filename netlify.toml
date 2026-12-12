@@ -1,0 +1,9 @@
+# Only used if you host on Netlify. Cloudflare Pages ignores this file and
+# sends unknown paths (like /salonboss) to index.html automatically.
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

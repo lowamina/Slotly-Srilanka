@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<script>
+// Business links like slotlysrilanka.lk/salonboss land here (host fallback) and go to their page.
+(function(){var p=location.pathname.replace(/\/+$/,'').split('/').pop()||'';if(p&&!/\./.test(p)&&p!=='index'&&/^[a-z0-9-]{3,40}$/i.test(p)&&!/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(p)&&!/claude|localhost/.test(location.hostname)){location.replace('/b.html?s='+encodeURIComponent(p.toLowerCase()));}})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slotly | Online booking page for Sri Lankan salons, gyms and studios</title>
+<meta name="claude:search" content="Sales page and working demo for Slotly, a free online booking page service for small businesses such as salons, barbers and studios. Owners sign up, set up services, prices and hours in a short wizard, and customers book a time online. Warm cream and rust colours with a phone mock-up and Free and Pro pricing.">
+<meta name="description" content="Free online booking page for Sri Lankan salons, barbers, spas, gyms and studios. Customers pick a service and time, the booking comes to your WhatsApp. Set up in 5 minutes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.brand{font-family:var(--display);font-weight:800;font-size:26px;text-decoration:none}.brand i{font-style:normal;color:var(--accent)}
+nav .links{display:flex;gap:10px;align-items:center}
+.hero{padding:60px 0 70px;display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.hero h1{font-size:clamp(40px,6.4vw,72px);font-weight:800}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{font-size:19px;color:var(--ink2);margin:20px 0 28px;max-width:520px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.phone{background:var(--ink);border-radius:34px;padding:12px;max-width:330px;margin:0 auto;box-shadow:0 30px 60px rgba(29,26,22,.25)}
+.screen{background:var(--bg);border-radius:24px;overflow:hidden}
+.screen .top{height:70px;background:var(--accent)}
+.screen .bd{padding:0 16px 16px;margin-top:-26px}
+.screen .lg{width:56px;height:56px;border-radius:14px;background:#fff;border:3px solid var(--bg);display:grid;place-items:center;font-family:var(--display);font-weight:800;color:var(--accent)}
+.screen h4{font-family:var(--display);font-size:19px;margin:8px 0 2px}
+.mini{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13.5px}
+.mini b{display:block}.mini span{color:var(--mute);font-size:12px}
+.mini i{font-style:normal;background:var(--accent);color:#fff;border-radius:8px;padding:5px 10px;font-weight:700;font-size:12px}
+.wa{background:#dcf8c6;border-radius:12px 12px 12px 2px;padding:10px 12px;font-size:12.5px;margin-top:12px;color:#1d2a1d;line-height:1.45}
+section{padding:70px 0;border-top:1px solid var(--line)}
+section h2{font-size:clamp(30px,4.4vw,46px);margin-bottom:10px}
+.lead{color:var(--ink2);font-size:18px;max-width:620px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.steps .card{padding:24px}
+.steps b{font-family:var(--display);font-size:42px;color:var(--accent);display:block;line-height:1}
+.steps h3{font-size:21px;margin:12px 0 6px}
+.steps p{color:var(--ink2)}
+.feat{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 30px;margin-top:30px;list-style:none}
+.feat li{padding-left:30px;position:relative;color:var(--ink2)}
+.feat li::before{content:"✓";position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--okbg);color:var(--ok);font-weight:800;font-size:12px;display:grid;place-items:center}
+.feat b{color:var(--ink)}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}
+.plan{padding:26px;display:flex;flex-direction:column}
+.plan.hot{border:2px solid var(--accent)}
+.plan h3{font-size:22px}
+.plan .price{font-family:var(--display);font-size:38px;font-weight:800;margin:10px 0 2px}
+.plan .price small{font-family:var(--font);font-size:15px;color:var(--mute);font-weight:600}
+.plan ul{list-style:none;margin:16px 0 22px;flex:1}
+.plan li{padding:6px 0;border-bottom:1px dashed var(--line);color:var(--ink2);font-size:15px}
+.faq details{border-bottom:1px solid var(--line);padding:16px 0}
+.faq summary{font-weight:700;cursor:pointer;font-size:17px}
+.faq p{color:var(--ink2);margin-top:8px}
+footer{padding:40px 0;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media (max-width:860px){.hero,.steps,.plans{grid-template-columns:1fr}.feat{grid-template-columns:1fr}.hero{padding-top:30px}nav .links .ghost{display:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="brand" href="index.html">Slot<i>ly</i></a><div class="links"><a class="btn ghost sm" href="login.html">Owner login</a><a class="btn sm" href="login.html#signup">Create free page</a></div></div></nav>
+<main class="wrap">
+ <div class="hero">
+  <div>
+   <h1>Bookings that come <em>straight to your WhatsApp.</em></h1>
+   <p>Your own booking page for your salon, barber shop, spa or studio. Customers see your services and prices, pick a free time and book. You set it up yourself in 5 minutes.</p>
+   <div class="cta"><a class="btn" href="login.html#signup">Create my free page</a><a class="btn ghost" href="b.html?s=glow-demo">See an example</a></div>
+   <p class="muted" style="font-size:14px;margin-top:16px">Free for 30 bookings a month · no card needed · works on your phone</p>
+  </div>
+  <div class="phone" aria-hidden="true"><div class="screen"><div class="top"></div><div class="bd">
+   <div class="lg">GC</div><h4>Glow &amp; Co. Salon</h4><span class="pill ok" style="font-size:11px"><span class="dot"></span>Open now</span>
+   <div class="mini"><div><b>Haircut &amp; blow dry</b><span>1 hr · Rs 2,800</span></div><i>Book</i></div>
+   <div class="mini"><div><b>Hair colour (full)</b><span>2 hr · Rs 9,500</span></div><i>Book</i></div>
+   <div class="mini"><div><b>Beard trim</b><span>15 min · Rs 700</span></div><i>Book</i></div>
+   <div class="wa"><b>New booking ✅</b><br>Haircut &amp; blow dry<br>Sat, 6 Dec · 10:30 AM<br>Nimali · 077 123 4567</div>
+  </div></div></div>
+ </div>
+
+ <section>
+  <h2>How it works</h2>
+  <p class="lead">No more answering "how much?" and "are you free at 4?" all day.</p>
+  <div class="steps">
+   <div class="card"><b>1</b><h3>Create your page</h3><p>Sign up, pick your type of business, fix the prices we suggest and choose your hours. About 5 minutes.</p></div>
+   <div class="card"><b>2</b><h3>Share your link</h3><p>Put it in your Instagram bio, WhatsApp profile and Google Maps. Customers pick a service and a free time.</p></div>
+   <div class="card"><b>3</b><h3>You get it on WhatsApp</h3><p>The booking arrives with their name and number. Confirm it in one tap.</p></div>
+  </div>
+ </section>
+
+ <section>
+  <h2>Everything a small business needs</h2>
+  <ul class="feat">
+   <li><b>Your own page</b> with logo, photos, services, prices and location.</li>
+   <li><b>No double bookings.</b> A time disappears once someone books it.</li>
+   <li><b>Change prices yourself</b> from your phone, any time.</li>
+   <li><b>All bookings in one list:</b> today, upcoming, and who still needs a reply.</li>
+   <li><b>Holidays and hours:</b> close a day and nobody can book it.</li>
+   <li><b>QR code</b> for your counter so customers book their next visit.</li>
+  </ul>
+ </section>
+
+ <section id="pricing">
+  <h2>Start free. Upgrade when you're busy.</h2>
+  <p class="lead">No setup fee and no card to sign up. Pay only when online bookings really work for you.</p>
+  <div class="plans">
+   <div class="card plan"><h3>Free</h3><div class="price">Rs 0<small> / forever</small></div><ul><li>Your own booking page and link</li><li>30 online bookings a month</li><li>Owner dashboard on your phone</li><li>QR code for your counter</li></ul><a class="btn ghost" href="login.html#signup">Create free page</a></div>
+   <div class="card plan hot"><h3>Pro</h3><div class="price">Rs 2,500<small> / month</small></div><ul><li>Everything in Free</li><li>Unlimited online bookings</li><li>Your page never pauses in busy months</li><li>Priority help on WhatsApp</li></ul><a class="btn" href="login.html#signup">Start free, upgrade later</a></div>
+   <div class="card plan"><h3>Pro yearly</h3><div class="price">Rs 25,000<small> / year</small></div><ul><li>Pro for 12 months</li><li>Pay for 10, get 12</li><li>One payment a year</li><li>Best value</li></ul><a class="btn ghost" href="login.html#signup">Start free, upgrade later</a></div>
+  </div>
+ </section>
+
+ <section class="faq">
+  <h2>Questions</h2>
+  <details><summary>Do I need a computer?</summary><p>No. Everything works on your phone: the dashboard, price changes and confirming bookings.</p></details>
+  <details><summary>Do my customers need an app?</summary><p>No. They open your link in any browser and book in under a minute.</p></details>
+  <details><summary>Who sets it up?</summary><p>You do, in about 5 minutes on your phone. We suggest common services and prices for your type of business so you only edit them. Stuck? Message us and we'll help.</p></details>
+  <details><summary>What happens after 30 bookings on Free?</summary><p>Your page stays online and customers can still WhatsApp you. Online booking pauses until the 1st of next month, or until you upgrade to Pro.</p></details>
+  <details><summary>How do I pay for Pro?</summary><p>By bank transfer. The Plan tab in your dashboard shows the details. Send the slip on WhatsApp and Pro is switched on the same day.</p></details>
+  <details><summary>Can I stop any time?</summary><p>Yes. If you don't renew Pro, your page simply goes back to the Free plan.</p></details>
+ </section>
+</main>
+<footer><div class="wrap"><span>© Slotly Sri Lanka · by Code.lowa</span><span><a href="login.html">Owner login</a></span></div></footer>
+<script type="module">
+import { CONFIG } from './js/config.js';
+import { toast, waUrl } from './js/util.js';
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-get]'); if (!a) return; e.preventDefault();
+  const plan = a.dataset.plan ? ` (${a.dataset.plan} plan)` : '';
+  if (CONFIG.SUPPORT_WHATSAPP) window.open(waUrl(CONFIG.SUPPORT_WHATSAPP, `Hi! I'd like a Slotly booking page for my business${plan}.`), '_blank', 'noopener');
+  else location.href = `mailto:${CONFIG.SUPPORT_EMAIL}?subject=${encodeURIComponent('Slotly booking page' + plan)}`;
+});
+</script>
+</body>
+</html>

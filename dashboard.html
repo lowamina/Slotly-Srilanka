@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | Slotly</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/dash.css">
+</head>
+<body>
+<div id="demoBar"></div>
+<header class="top">
+ <div class="wrap top-in">
+  <a class="brand" href="dashboard.html">Slot<i>ly</i></a>
+  <div class="who" id="who"></div>
+  <button class="btn ghost sm" id="logout">Log out</button>
+ </div>
+ <nav class="wrap tabs" role="tablist" aria-label="Dashboard sections">
+  <button role="tab" data-tab="bookings" aria-selected="true">Bookings</button>
+  <button role="tab" data-tab="services" aria-selected="false">Services</button>
+  <button role="tab" data-tab="hours" aria-selected="false">Hours</button>
+  <button role="tab" data-tab="page" aria-selected="false">My page</button>
+  <button role="tab" data-tab="share" aria-selected="false">Share</button>
+  <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+ </nav>
+</header>
+<main class="wrap" id="main"><div class="spinner"></div></main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<script type="module" src="js/dash.js"></script>
+</body>
+</html>
