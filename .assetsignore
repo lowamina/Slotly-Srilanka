@@ -7,3 +7,4 @@ netlify.toml
 README.md
 supabase
 node_modules
+.wrangler
