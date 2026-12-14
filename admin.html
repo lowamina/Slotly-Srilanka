@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin | Slotly</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="theme-color" content="#1d1a16">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/dash.css">
+<style>
+.top.admin{background:#1d1a16;border-color:#1d1a16}
+.top.admin .brand,.top.admin .who{color:#fff}.top.admin .brand i{color:#f0a37c}
+.top.admin .btn.ghost{color:#fff;border-color:#4a443c;background:transparent}
+.tag-admin{font:700 12px var(--font);background:#f0a37c;color:#1d1a16;border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:middle}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0}
+.kpi{padding:16px}.kpi b{display:block;font:800 30px/1.1 var(--display)}.kpi span{font-size:13.5px;color:var(--mute);font-weight:600}
+.kpi small{display:block;font-size:12.5px;color:var(--ok);font-weight:700;margin-top:4px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tools input{flex:1 1 240px;max-width:380px;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:12px 13px;font-size:16px}
+.fchips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.fchips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#fff;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.fchips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.fchips em{font-style:normal;opacity:.65;margin-left:4px}
+.biz{padding:16px;margin-bottom:12px}
+.biz-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.biz h3{font-size:19px;margin:0}.biz .bslug{font-size:14px;font-weight:700;color:var(--accent);text-decoration:none}
+.badge{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.badge.pro{background:var(--okbg);color:var(--ok)}.badge.free{background:#eee9e1;color:var(--ink2)}.badge.exp{background:var(--warnbg);color:#8a5a00}.badge.hid{background:var(--badbg);color:var(--bad)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--ink2);margin:8px 0 10px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.nums div{background:#f7f3ed;border-radius:10px;padding:8px 10px}.nums b{display:block;font-size:18px}.nums span{font-size:12.5px;color:var(--mute);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts select{width:auto;min-height:40px;font-size:14px;padding:0 10px}
+.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:16px}
+.modal[hidden]{display:none!important}
+.modal .card{max-width:420px;width:100%;padding:20px}
+.modal h3{margin:0 0 8px}.modal .row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.empty{padding:30px;text-align:center;color:var(--mute);font-weight:700}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis .kpi:last-child{grid-column:1/-1}}
+@media (max-width:520px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div id="demoBar"></div>
+<header class="top admin">
+ <div class="wrap top-in">
+  <a class="brand" href="admin.html">Slot<i>ly</i><span class="tag-admin">Admin</span></a>
+  <div class="who" id="who"></div>
+  <button class="btn ghost sm" id="logout" type="button">Log out</button>
+ </div>
+</header>
+<main class="wrap" id="main" style="padding-bottom:40px"><div class="spinner" style="margin:60px auto"></div></main>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+ <div class="card"><h3 id="mTitle"></h3><p class="muted" id="mText"></p>
+  <div class="row"><button class="btn ghost sm" id="mNo" type="button">Cancel</button><button class="btn sm" id="mYes" type="button">Yes</button></div></div>
+</div>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>

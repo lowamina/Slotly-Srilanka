@@ -54,6 +54,12 @@ const load = () => { try { const d = JSON.parse(ls.get(KEY)); if (d?.businesses)
 const ownerKey = email => email === DEMO_OWNER.email ? 'demo-owner' : 'u:' + email;
 const sessionEmail = () => ls.get(SESSION) === '1' ? DEMO_OWNER.email : ls.get(SESSION);
 const monthCount = (d, bizId) => { const m = monthStartIso(); return d.bookings.filter(x => x.business_id === bizId && x.created_at >= m).length; };
+const demoReply = (d, bizId) => {
+  const since = Date.now() - 60 * 864e5;
+  const m = d.bookings.filter(x => x.business_id === bizId && x.confirmed_at && Date.parse(x.created_at) > since && Date.parse(x.confirmed_at) - Date.parse(x.created_at) > 5000)
+    .map(x => (Date.parse(x.confirmed_at) - Date.parse(x.created_at)) / 60000).sort((a, c) => a - c);
+  if (m.length < 3) return null; const h = m.length / 2; return Math.ceil(m.length % 2 ? m[Math.floor(h)] : (m[h - 1] + m[h]) / 2);
+};
 const isPro = b => ['pro', 'starter'].includes(b.plan) && (!b.pro_until || b.pro_until >= slNow().date);
 const save = d => ls.set(KEY, JSON.stringify(d));
 const wait = (ms = 120) => new Promise(r => setTimeout(r, ms));
@@ -80,7 +86,7 @@ const demo = {
     const busy = await this.getBusy(slug, date);
     if (!freeSlots(b, date, s.duration_min, busy).includes(start)) throw new Error('SLOT_TAKEN');
     if (!isPro(b) && monthCount(d, b.id) >= CONFIG.FREE_LIMIT) throw new Error('LIMIT_REACHED');
-    const row = { id: uid(), ref: ref(), business_id: b.id, service_id: s.id, service_name: s.name, price: s.price, customer_name: name.trim(), customer_phone: phone, note: (note || '').trim().slice(0, 300), date, start_time: start, end_time: toHHMM(toMin(start) + s.duration_min), status: 'new', created_at: new Date().toISOString() };
+    const row = { id: uid(), ref: ref(), business_id: b.id, service_id: s.id, service_name: s.name, price: s.price, customer_name: name.trim(), customer_phone: phone, note: (note || '').trim().slice(0, 300), date, start_time: start, end_time: toHHMM(toMin(start) + s.duration_min), status: b.auto_confirm === false ? 'new' : 'confirmed', confirmed_at: b.auto_confirm === false ? null : new Date().toISOString(), created_at: new Date().toISOString() };
     d.bookings.push(row); save(d);
     return { ...row, whatsapp: b.whatsapp, business_name: b.name };
   },
@@ -112,10 +118,28 @@ const demo = {
     const open = ['09:00', '18:00'];
     const b = { id: uid(), slug, name, category, tagline: '', about: '', whatsapp, phone: '', address: '', maps_url: '', instagram: '', logo_url: '', cover_url: '',
       accent: '#b4532a', slot_minutes: 30, hours: { 0: null, 1: open, 2: open, 3: open, 4: open, 5: open, 6: open }, closed_dates: [],
-      owner_email: e, owner_id: ownerKey(e), published: true, plan: 'free', pro_until: null };
+      owner_email: e, owner_id: ownerKey(e), published: true, plan: 'free', pro_until: null, auto_confirm: true, created_at: new Date().toISOString() };
     d.businesses.push(b); save(d); return clone(b);
   },
   async monthUsage(bizId) { return monthCount(load(), bizId); },
+  // Admin (demo: the demo owner counts as admin so the panel can be tried)
+  async isAdmin() { return sessionEmail() === DEMO_OWNER.email; },
+  async adminOverview() {
+    await wait(); if (!(await this.isAdmin())) throw new Error('NOT_ADMIN'); const d = load();
+    return clone(d.businesses.map(b => { const bk = d.bookings.filter(x => x.business_id === b.id);
+      return { id: b.id, slug: b.slug, name: b.name, category: b.category, plan: b.plan, pro_until: b.pro_until || null, published: b.published !== false,
+        owner_email: b.owner_email, whatsapp: b.whatsapp, created_at: b.created_at || '2026-12-01T04:00:00Z', services: d.services.filter(s => s.business_id === b.id && s.active).length,
+        bookings_month: monthCount(d, b.id), bookings_total: bk.length, last_booking: bk.map(x => x.created_at).sort().pop() || null,
+        auto_confirm: b.auto_confirm !== false, reply_minutes: demoReply(d, b.id), waiting: bk.filter(x => x.status === 'new' && x.date >= slNow().date).length }; }).reverse());
+  },
+  async adminAddPro(slug, months) {
+    await wait(); const d = load(); const b = d.businesses.find(x => x.slug === slug); if (!b) throw new Error('BUSINESS_NOT_FOUND');
+    const today = slNow().date; const base = isPro(b) && b.pro_until && b.pro_until > today ? b.pro_until : today;
+    const [y, m, dd] = base.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 + months, dd));
+    b.plan = 'pro'; b.pro_until = t.toISOString().slice(0, 10); save(d); return b.pro_until;
+  },
+  async adminSetFree(slug) { await wait(); const d = load(); const b = d.businesses.find(x => x.slug === slug); if (!b) throw new Error('BUSINESS_NOT_FOUND'); b.plan = 'free'; b.pro_until = null; save(d); },
+  async adminSetPublished(slug, on) { await wait(); const d = load(); const b = d.businesses.find(x => x.slug === slug); if (!b) throw new Error('BUSINESS_NOT_FOUND'); b.published = !!on; save(d); },
   async updateBusiness(id, patch) { await wait(); const d = load(); const b = d.businesses.find(x => x.id === id); Object.assign(b, patch); save(d); },
   async listServices(bizId) { const d = load(); return clone(d.services.filter(s => s.business_id === bizId).sort((a, c) => a.sort - c.sort)); },
   async saveService(s) {
@@ -129,7 +153,8 @@ const demo = {
     await wait(); const d = load();
     return clone(d.bookings.filter(x => x.business_id === bizId && (!from || x.date >= from) && (!to || x.date <= to)));
   },
-  async setStatus(id, status) { const d = load(); d.bookings.find(x => x.id === id).status = status; save(d); },
+  async setStatus(id, status) { const d = load(); const x = d.bookings.find(y => y.id === id); if (status === 'confirmed' && x.status === 'new' && !x.confirmed_at) x.confirmed_at = new Date().toISOString(); x.status = status; save(d); },
+  async replyMinutes(slug) { const d = load(); const b = d.businesses.find(x => x.slug === slug); return b ? demoReply(d, b.id) : null; },
   async uploadPhoto(bizId, kind, blob) {
     return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
   },
@@ -145,7 +170,7 @@ function sb() {
   }
   return sbPromise;
 }
-const PUB_COLS = 'id,slug,name,category,tagline,about,whatsapp,phone,address,maps_url,instagram,logo_url,cover_url,accent,slot_minutes,hours,closed_dates,published,plan';
+const PUB_COLS = 'id,slug,name,category,tagline,about,whatsapp,phone,address,maps_url,instagram,logo_url,cover_url,accent,slot_minutes,hours,closed_dates,published,plan,auto_confirm';
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
 const hhmm = t => String(t).slice(0, 5);
 
@@ -191,6 +216,12 @@ const live = {
     const { count, error } = await c.from('bookings').select('id', { count: 'exact', head: true }).eq('business_id', bizId).gte('created_at', monthStartIso());
     if (error) throw new Error(error.message); return count || 0;
   },
+  async replyMinutes(slug) { const c = await sb(); return ok(await c.rpc('reply_minutes_for', { p_slug: slug })); },
+  async isAdmin() { const c = await sb(); return !!ok(await c.rpc('is_admin')); },
+  async adminOverview() { const c = await sb(); return ok(await c.rpc('admin_overview')) || []; },
+  async adminAddPro(slug, months) { const c = await sb(); return ok(await c.rpc('admin_add_pro', { p_slug: slug, p_months: months })); },
+  async adminSetFree(slug) { const c = await sb(); ok(await c.rpc('admin_set_free', { p_slug: slug })); },
+  async adminSetPublished(slug, on) { const c = await sb(); ok(await c.rpc('admin_set_published', { p_slug: slug, p_on: on })); },
   async updateBusiness(id, patch) { const c = await sb(); ok(await c.from('businesses').update(patch).eq('id', id).select('id')); },
   async listServices(bizId) { const c = await sb(); return ok(await c.from('services').select('*').eq('business_id', bizId).order('sort')); },
   async saveService(s) {

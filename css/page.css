@@ -64,3 +64,4 @@
  .svc{padding:14px}
  .actions .btn{flex:1}
 }
+#confirmPill:empty{display:none}

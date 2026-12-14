@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { store, isDemo } from './store.js';
-import { esc, rs, $, $$, slNow, addDays, prettyDate, to12, toMin, waUrl, toast, prettyPhone, normPhone, shrinkImage, DAY_NAMES } from './util.js';
+import { esc, rs, $, $$, slNow, addDays, prettyDate, to12, toMin, waUrl, toast, prettyPhone, normPhone, shrinkImage, DAY_NAMES, monthStartIso } from './util.js';
 import { setup } from './setup.js';
 
 let biz, services = [], tab = 'bookings', view = 'upcoming', usage = 0;
@@ -47,12 +47,17 @@ async function bookings() {
   const weekCount = live.filter(b => b.date >= today && b.date <= weekEnd).length;
   const monthRev = all.filter(b => b.status === 'done' && b.date >= monthStart && b.date <= today).reduce((s, b) => s + (b.price || 0), 0);
   const newCount = all.filter(b => b.status === 'new' && b.date >= today).length;
+  const mStart = monthStartIso();
+  const brought = all.filter(b => (b.created_at || '') >= mStart && !['cancelled', 'no_show'].includes(b.status));
+  const broughtRs = brought.reduce((t, b) => t + (b.price || 0), 0);
+  seen = new Set(all.map(b => b.id));
 
   let list = view === 'past' ? all.filter(b => b.date < today).sort((a, c) => (c.date + c.start_time).localeCompare(a.date + a.start_time))
     : all.filter(b => b.date >= today && (view === 'upcoming' || b.status === 'new')).sort((a, c) => (a.date + a.start_time).localeCompare(c.date + c.start_time));
   const byDay = {}; list.forEach(b => (byDay[b.date] ||= []).push(b));
 
   main.innerHTML = `${limitBanner()}
+   ${newCount ? `<div class="card banner waitbar"><div><b>${newCount} booking${newCount > 1 ? 's are' : ' is'} waiting for your reply</b><span>Customers feel sure when you confirm quickly. Tap Confirm to send them a WhatsApp message.</span></div><button class="btn sm" data-v="new">Show them</button></div>` : ''}
    <div class="bar"><h1>Bookings</h1>
     <div class="seg" role="group" aria-label="Show">
      <button data-v="upcoming" aria-pressed="${view === 'upcoming'}">Upcoming</button>
@@ -64,6 +69,8 @@ async function bookings() {
     <div class="card stat"><b>${weekCount}</b><span>Next 7 days</span></div>
     <div class="card stat"><b>${rs(monthRev)}</b><span>Done this month</span></div>
    </div>
+   <div class="card summary"><span>This month Slotly brought you</span><b>${brought.length} booking${brought.length === 1 ? '' : 's'}</b><span>worth <b>${rs(broughtRs)}</b></span>
+    <button class="btn ghost sm" id="alertsBtn" type="button">${alertLabel()}</button></div>
    ${Object.keys(byDay).length ? Object.entries(byDay).map(([d, bs]) => `
      <div class="day-h">${d === today ? 'Today · ' : d === addDays(today, 1) ? 'Tomorrow · ' : ''}${esc(prettyDate(d))}</div>
      <div class="card">${bs.map(row).join('')}</div>`).join('')
@@ -71,7 +78,42 @@ async function bookings() {
   $$('[data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; bookings(); });
   $$('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
   $$('[data-st]').forEach(b => b.onclick = () => setStatus(all.find(x => x.id === b.dataset.id), b.dataset.st));
+  $('#alertsBtn').onclick = askAlerts;
 }
+
+/* ───────── New booking alerts (while the dashboard is open) ───────── */
+let seen = null, unseen = 0;
+const baseTitle = document.title;
+const alertLabel = () => !('Notification' in window) ? '🔔 Alerts on while open' : Notification.permission === 'granted' ? '🔔 Alerts on' : '🔔 Turn on alerts';
+async function askAlerts() {
+  beep();
+  if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) { } }
+  toast(('Notification' in window && Notification.permission === 'granted') ? 'You\'ll get an alert for new bookings while this page is open' : 'A sound plays for new bookings while this page is open');
+  const b = $('#alertsBtn'); if (b) b.textContent = alertLabel();
+}
+let actx;
+function beep() {
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
+    o.frequency.value = 880; g.gain.setValueAtTime(0.0001, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.25, actx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.5); o.start(); o.stop(actx.currentTime + 0.5);
+  } catch (e) { }
+}
+async function poll() {
+  if (!biz || !seen || document.hidden) return;
+  const today = slNow().date; let all;
+  try { all = await store.listBookings(biz.id, addDays(today, -1), addDays(today, 90)); } catch (e) { return; }
+  const fresh = all.filter(b => !seen.has(b.id)); if (!fresh.length) return;
+  fresh.forEach(b => seen.add(b.id)); unseen += fresh.length;
+  document.title = `(${unseen}) New booking · ${baseTitle}`;
+  beep(); const b = fresh[0];
+  toast(`New booking: ${b.customer_name} · ${b.service_name} · ${prettyDate(b.date)} ${to12(b.start_time)}`);
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification('New booking on Slotly', { body: `${b.customer_name} · ${b.service_name} · ${prettyDate(b.date)} ${to12(b.start_time)}`, icon: 'img/icon-512.png' }); } catch (e) { }
+  if (tab === 'bookings') bookings();
+}
+setInterval(poll, 45000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { unseen = 0; document.title = baseTitle; poll(); } });
 function row(b) {
   const [label, cls] = STATUS[b.status] || [b.status, ''];
   const past = b.date < slNow().date;
@@ -122,6 +164,7 @@ function plan() {
       : `<p class="muted" style="margin-bottom:12px">${CONFIG.FREE_LIMIT} online bookings a month, free forever.</p>
     <div class="meter" role="img" aria-label="${usage} of ${CONFIG.FREE_LIMIT} bookings used"><i style="width:${pct}%"></i></div>
     <p style="margin-top:8px"><b>${usage}</b> of ${CONFIG.FREE_LIMIT} bookings used this month</p>`}
+    ${usage ? `<p style="margin-top:10px">This month Slotly brought you <b>${usage} online booking${usage === 1 ? '' : 's'}</b>. Pro costs less than one or two of them.</p>` : ''}
    </div>
    ${pro && !biz.pro_until ? '' : `<div class="card panel"><h2>${pro ? 'Renew Pro' : 'Upgrade to Pro'}</h2>
     <div class="prices">
@@ -201,6 +244,8 @@ function hours() {
     <div class="field" style="max-width:320px"><label for="slotMin">Offer a start time every</label>
      <select id="slotMin">${[15, 20, 30, 45, 60].map(m => `<option value="${m}" ${biz.slot_minutes === m ? 'selected' : ''}>${m} minutes</option>`).join('')}</select>
      <small>For example, every 30 minutes gives 9:00, 9:30, 10:00…</small></div>
+    <label class="autoc"><input type="checkbox" id="autoConf" ${biz.auto_confirm !== false ? 'checked' : ''}>
+     <span><b>Confirm bookings automatically</b><small>Recommended. Customers see "Confirmed" straight away, because only free times can be booked. Turn off if you want to check each booking first.</small></span></label>
    </div>
    <div class="card panel"><h2>Closed days</h2>
     <p class="muted" style="margin-bottom:12px">Holidays or days off. Customers can't book on these dates.</p>
@@ -222,7 +267,7 @@ function hours() {
       if (!a || !b || toMin(b) <= toMin(a)) return toast(`${DAY_NAMES[d]}: closing time must be after opening time`, 'bad');
       out[d] = [a, b];
     }
-    const patch = { hours: out, slot_minutes: +$('#slotMin').value, closed_dates: closed };
+    const patch = { hours: out, slot_minutes: +$('#slotMin').value, closed_dates: closed, auto_confirm: $('#autoConf').checked };
     try { await store.updateBusiness(biz.id, patch); Object.assign(biz, patch); toast('Hours saved'); } catch (e) { toast(e.message, 'bad'); }
   };
 }

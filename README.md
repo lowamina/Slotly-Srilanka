@@ -13,6 +13,7 @@ Plain HTML, CSS and JavaScript. No build step. Database and login: Supabase.
 | `index.html` | Slotly's own sales page (and forwards `/slug` links to the business page) |
 | `b.html` | A business's public booking page (`b.html?s=salonboss`) |
 | `login.html` | Owner login, sign-up and password reset |
+| `admin.html` | Your admin panel (only emails in `public.admins` can use it) |
 | `dashboard.html` | Owner dashboard: setup wizard for new owners, bookings, services, hours, page details, share link and QR, plan |
 | `js/config.js` | **Settings: demo or live mode, Supabase keys, your WhatsApp, prices, bank details** |
 | `js/setup.js` | The first-time setup wizard |
@@ -66,11 +67,19 @@ Links like `/salonboss` work automatically: Cloudflare sends unknown paths to `i
 
 **New owners sign up themselves** at `/login.html#signup` (the "Create free page" buttons). The wizard asks for business name, type, WhatsApp, page link, services (pre-filled for their type) and hours, then their page is live.
 
+**Confirmations**
+- **Auto-confirm** (on by default): bookings are confirmed instantly and the customer sees "Your booking is confirmed!". Owners can turn it off in **Hours → Booking times**.
+- With it off, bookings wait for the owner. The dashboard shows a "waiting for your reply" banner, and once an owner has confirmed 3+ bookings, their page shows "Usually confirms within X min".
+- With the dashboard open, owners get a sound (and a phone/computer notification if they allow it) for each new booking.
+- The admin panel shows each owner's typical reply time and how many bookings are waiting.
+
 **Plans**
 - **Free:** 30 online bookings a calendar month. After that the page stays up but booking shows "Book on WhatsApp" instead, until the 1st or until they upgrade.
 - **Pro:** unlimited. Owners see the price and your bank details in the **Plan** tab and send the slip on WhatsApp.
 
-**When someone pays**, open `supabase/admin.sql`, change the slug in query 2 and run it. Monthly adds 1 month; for yearly change it to `1 year`. When `pro_until` passes, they go back to Free automatically.
+**Admin panel:** open `/admin.html` and log in with your email (add it once with query 0 in `supabase/admin.sql`). It lists every business with sign-up date, bookings and plan, has filters (new, near the free limit, Pro ending, no bookings yet, hidden), one-tap +1 month / +1 year Pro, Set Free, Hide page, and ready WhatsApp messages.
+
+**When someone pays**, press +1 month or +1 year Pro in the admin panel (or run query 2 in `supabase/admin.sql`). Monthly adds 1 month; for yearly change it to `1 year`. When `pro_until` passes, they go back to Free automatically.
 
 `admin.sql` also lists all signups, free owners close to the limit (good people to offer Pro) and Pro plans ending this week.
 

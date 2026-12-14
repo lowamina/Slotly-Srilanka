@@ -29,7 +29,7 @@ async function init() {
   document.title = `${biz.name} | Book online`;
   const md = document.querySelector('meta[name=description]');
   if (md) md.content = `${biz.name}: ${biz.tagline || 'see services and prices and book online'}.`;
-  render();
+  render(); loadReply();
 }
 
 function initials(n) { return n.split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w[0] || '')).slice(0, 2).map(w => w[0]).join('').toUpperCase(); }
@@ -50,6 +50,7 @@ function render() {
       <span class="pill ${open ? 'ok' : ''}"><span class="dot"></span>${open ? 'Open now' : 'Closed now'}</span>
       ${biz.category ? `<span>${esc(biz.category)}</span>` : ''}
       ${biz.address ? `<span>${esc(biz.address)}</span>` : ''}
+      <span class="pill ok" id="confirmPill">${biz.auto_confirm !== false ? '⚡ Instant confirmation' : ''}</span>
     </div>
     <div class="actions">
       <button class="btn" id="bookTop">Book an appointment</button>
@@ -176,22 +177,33 @@ async function submit(e) {
   }
 }
 
+let replyMin = null;
+async function loadReply() {
+  const pill = $('#confirmPill'); if (!pill) return;
+  if (biz.auto_confirm !== false) return;
+  try { replyMin = await store.replyMinutes(biz.slug); } catch (e) { replyMin = null; }
+  if (replyMin) pill.textContent = `Usually confirms within ${replyMin < 60 ? replyMin + ' min' : Math.round(replyMin / 60) + ' hr'}`; else pill.remove();
+}
+
 function stepDone(r, name, phone, note) {
-  head('Booking sent');
-  const msg = `Hi ${biz.name}! I just booked on Slotly.\n\nRef: ${r.ref}\nService: ${r.service_name}\nDate: ${prettyDate(r.date)}\nTime: ${to12(r.start_time)}\nName: ${name}\nPhone: 0${phone.slice(2)}${note ? `\nNote: ${note}` : ''}\n\nPlease confirm. Thank you!`;
+  const confirmed = r.status === 'confirmed';
+  head(confirmed ? 'Booking confirmed' : 'Booking sent');
+  const msg = `Hi ${biz.name}! I just booked on Slotly${confirmed ? ' (confirmed)' : ''}.\n\nRef: ${r.ref}\nService: ${r.service_name}\nDate: ${prettyDate(r.date)}\nTime: ${to12(r.start_time)}\nName: ${name}\nPhone: 0${phone.slice(2)}${note ? `\nNote: ${note}` : ''}\n\n${confirmed ? 'See you then!' : 'Please confirm. Thank you!'}`;
   const link = waUrl(biz.whatsapp, msg);
+  const wait = replyMin ? ` They usually reply within ${replyMin < 60 ? replyMin + ' minutes' : Math.round(replyMin / 60) + ' hours'}.` : '';
   $('#sheetBody').innerHTML = `<div class="done">
     <div class="tick" aria-hidden="true">✓</div>
-    <h3>You're booked!</h3>
-    <p class="muted">Send it to ${esc(biz.name)} on WhatsApp so they can confirm.</p>
+    <h3>${confirmed ? 'Your booking is confirmed!' : 'Booking received!'}</h3>
+    <p class="muted">${confirmed ? `Your time is reserved at ${esc(biz.name)}. Show your reference when you arrive.` : `${esc(biz.name)} will confirm your time on WhatsApp.${esc(wait)}`}</p>
     <div class="receipt">
       <div><span>Reference</span><b>${esc(r.ref)}</b></div>
       <div><span>Service</span><b>${esc(r.service_name)}</b></div>
       <div><span>When</span><b>${esc(prettyDate(r.date))}, ${esc(to12(r.start_time))}</b></div>
       <div><span>Price</span><b>${rs(r.price)}</b></div>
+      <div><span>Status</span><b>${confirmed ? 'Confirmed ✅' : 'Waiting for the shop'}</b></div>
     </div>
-    <a class="btn block" href="${esc(link)}" target="_blank" rel="noopener" id="sendWa">Send to ${esc(biz.name)} on WhatsApp</a>
-    <button class="btn ghost block" style="margin-top:10px" data-close>Done</button>
+    <a class="btn block ${confirmed ? 'ghost' : ''}" href="${esc(link)}" target="_blank" rel="noopener" id="sendWa">${confirmed ? `Send a copy to ${esc(biz.name)} on WhatsApp` : `Send to ${esc(biz.name)} on WhatsApp`}</a>
+    <button class="btn ${confirmed ? '' : 'ghost'} block" style="margin-top:10px" data-close>Done</button>
   </div>`;
   $$('#sheetBody [data-close]').forEach(b => b.onclick = closeSheet);
 }

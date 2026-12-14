@@ -115,3 +115,13 @@ dialog h2{font-size:21px;margin-bottom:16px}
 .pcard span{font-size:13.5px;color:var(--mute);font-weight:600}
 .paysteps{margin:0 0 16px 20px;color:var(--ink2)}.paysteps li{margin-bottom:6px}
 @media (max-width:480px){.prices{grid-template-columns:1fr}}
+
+/* ── Confirmations and alerts ── */
+.waitbar{background:#fff4e0;border-color:#f1d49c}
+.summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;padding:14px 16px;margin:-6px 0 18px}
+.summary>b{font-family:var(--display);font-size:22px}
+.summary>span{color:var(--ink2)}
+.summary .btn{margin-left:auto;align-self:center}
+.autoc{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:14px;border:1px solid var(--line2);border-radius:12px;cursor:pointer}
+.autoc input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent);flex:none}
+.autoc small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}

@@ -1,4 +1,8 @@
 -- Slotly admin queries. Run them in Supabase → SQL Editor when you need them.
+-- Most of this is now in the admin panel (admin.html). These stay as a backup.
+
+-- ── 0. Make yourself admin (run once, with the email you log in with) ──
+insert into public.admins (email) values (lower('your-email@example.com')) on conflict do nothing;
 
 -- ── 1. See every business, newest first, with this month's bookings ──
 select b.slug, b.name, b.category, b.plan, b.pro_until, b.owner_email, b.whatsapp, b.created_at::date as joined,

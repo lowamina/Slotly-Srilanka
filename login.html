@@ -46,13 +46,14 @@ import { store, isDemo, DEMO_LOGIN } from './js/store.js';
 import { $, $$, toast } from './js/util.js';
 let mode = 'in';
 if (isDemo) $('#demoHint').innerHTML = `<div class="hint"><b>Demo mode.</b> Log in with <code>${DEMO_LOGIN.email}</code> / <code>${DEMO_LOGIN.password}</code>, or create a new account to try the setup.</div>`;
+const NEXT = new URLSearchParams(location.search).get('next') === 'admin' ? 'admin.html' : 'dashboard.html';
 const resetting = !isDemo && (new URLSearchParams(location.search).has('reset') || /type=recovery/.test(location.hash));
 if (resetting) {
   mode = 'reset'; document.querySelector('.tabs').hidden = true; $('#forgot').hidden = true;
   $('#email').closest('.field').hidden = true; $('#go').textContent = 'Set new password';
   $('label[for=pw]').textContent = 'New password'; $('#pw').autocomplete = 'new-password'; $('#pwHint').hidden = false;
 } else {
-  (async () => { try { if (await store.user()) location.replace('dashboard.html'); } catch (e) {} })();
+  (async () => { try { if (await store.user()) location.replace(NEXT); } catch (e) {} })();
 }
 const pick = t => {
   mode = t.dataset.tab; $$('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === t));
@@ -74,7 +75,7 @@ $('#form').onsubmit = async e => {
   if (pw.length < 8) return toast('Password must be at least 8 characters', 'bad');
   const b = $('#go'); b.disabled = true;
   try {
-    if (mode === 'in') { await store.signIn(email, pw); location.href = 'dashboard.html'; }
+    if (mode === 'in') { await store.signIn(email, pw); location.href = NEXT; }
     else { const r = await store.signUp(email, pw); if (r?.session) location.href = 'dashboard.html'; else toast('Check your email to confirm your account, then log in'); }
   } catch (err) { toast(err.message || 'Could not log in', 'bad'); }
   b.disabled = false;

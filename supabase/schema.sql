@@ -33,6 +33,8 @@ create table if not exists public.businesses (
 -- Upgrades for databases created before the free plan existed (safe to run again).
 alter table public.businesses add column if not exists pro_until date;
 alter table public.businesses alter column plan set default 'free';
+-- Auto-confirm: bookings are confirmed instantly (slots are already checked), owner can turn it off.
+alter table public.businesses add column if not exists auto_confirm boolean not null default true;
 
 create table if not exists public.services (
   id            uuid primary key default gen_random_uuid(),
@@ -65,6 +67,8 @@ create table if not exists public.bookings (
   created_at     timestamptz not null default now()
 );
 create index if not exists bookings_business_date_idx on public.bookings(business_id, date);
+-- When the booking was confirmed (instantly by auto-confirm, or when the owner pressed Confirm).
+alter table public.bookings add column if not exists confirmed_at timestamptz;
 
 -- ───────────────────────── Security (row level) ─────────────────────────
 -- Helper checks used by the rules below. They run with the owner's rights so the
@@ -90,12 +94,12 @@ alter table public.bookings   enable row level security;
 -- Column-level access: the public never sees owner_email / owner_id.
 revoke all on public.businesses from anon, authenticated;
 grant select (id, slug, name, category, tagline, about, whatsapp, phone, address, maps_url, instagram,
-              logo_url, cover_url, accent, slot_minutes, hours, closed_dates, published, plan)
+              logo_url, cover_url, accent, slot_minutes, hours, closed_dates, published, plan, auto_confirm)
   on public.businesses to anon, authenticated;
 grant select (owner_id, pro_until) on public.businesses to authenticated;
 -- Owners can edit their details but not slug, plan, published or ownership.
 grant update (name, category, tagline, about, whatsapp, phone, address, maps_url, instagram,
-              logo_url, cover_url, accent, slot_minutes, hours, closed_dates)
+              logo_url, cover_url, accent, slot_minutes, hours, closed_dates, auto_confirm)
   on public.businesses to authenticated;
 
 drop policy if exists biz_read on public.businesses;
@@ -189,13 +193,16 @@ begin
   end if;
 
   insert into public.bookings (business_id, service_id, service_name, price, customer_name,
-                               customer_phone, note, date, start_time, end_time)
-  values (b.id, s.id, s.name, s.price, p_name, p_phone, p_note, p_date, p_start, v_end)
+                               customer_phone, note, date, start_time, end_time, status, confirmed_at)
+  values (b.id, s.id, s.name, s.price, p_name, p_phone, p_note, p_date, p_start, v_end,
+          case when b.auto_confirm then 'confirmed' else 'new' end,
+          case when b.auto_confirm then now() end)
   returning * into v_row;
 
   return json_build_object('id', v_row.id, 'ref', v_row.ref, 'service_name', v_row.service_name,
     'price', v_row.price, 'date', v_row.date, 'start_time', to_char(v_row.start_time,'HH24:MI'),
-    'end_time', to_char(v_row.end_time,'HH24:MI'), 'whatsapp', b.whatsapp, 'business_name', b.name);
+    'end_time', to_char(v_row.end_time,'HH24:MI'), 'whatsapp', b.whatsapp, 'business_name', b.name,
+    'status', v_row.status);
 end $$;
 
 -- Plans: 'free' (limited bookings a month) or 'pro' (unlimited until pro_until; no date = no end).
@@ -271,3 +278,103 @@ create policy media_owner_insert on storage.objects for insert to authenticated
 drop policy if exists media_owner_delete on storage.objects;
 create policy media_owner_delete on storage.objects for delete to authenticated
   using (bucket_id = 'media' and (storage.foldername(name))[1] in (select public.my_business_ids()));
+
+-- ═════════════ Confirm times ═════════════
+-- Stamp confirmed_at the first time an owner confirms a booking.
+create or replace function public.stamp_confirmed() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.status = 'confirmed' and old.status = 'new' and new.confirmed_at is null then new.confirmed_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists bookings_stamp_confirmed on public.bookings;
+create trigger bookings_stamp_confirmed before update of status on public.bookings
+  for each row execute function public.stamp_confirmed();
+
+-- Typical minutes an owner takes to confirm (median of the last 60 days, owner-confirmed bookings only).
+-- Null until there are at least 3. Shown on the booking page as "Usually confirms within …".
+create or replace function public.reply_minutes(p_business uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select case when count(*) >= 3 then ceil(percentile_cont(0.5) within group (order by extract(epoch from confirmed_at - created_at) / 60))::int end
+  from public.bookings
+  where business_id = p_business and confirmed_at is not null and confirmed_at > created_at + interval '5 seconds'
+    and created_at > now() - interval '60 days';
+$$;
+create or replace function public.reply_minutes_for(p_slug text) returns int
+language sql stable security definer set search_path = public as $$
+  select public.reply_minutes(id) from public.businesses where slug = p_slug and published;
+$$;
+revoke all on function public.reply_minutes(uuid), public.reply_minutes_for(text) from public;
+grant execute on function public.reply_minutes_for(text) to anon, authenticated;
+
+-- ═════════════ Admin (you) ═════════════
+-- Only emails in this table can use the admin panel (admin.html). Nobody can read or change
+-- this table through the website; add your email once in the SQL Editor (see admin.sql).
+create table if not exists public.admins (email text primary key);
+alter table public.admins enable row level security;
+revoke all on public.admins from anon, authenticated;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select auth.email() is not null and exists (select 1 from public.admins where email = lower(auth.email()));
+$$;
+
+-- Every business with its numbers, newest first.
+drop function if exists public.admin_overview();
+create or replace function public.admin_overview()
+returns table (id uuid, slug text, name text, category text, plan text, pro_until date, published boolean,
+               owner_email text, whatsapp text, created_at timestamptz, services int, bookings_month int, bookings_total int, last_booking timestamptz,
+               auto_confirm boolean, reply_minutes int, waiting int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+  return query
+  select b.id, b.slug, b.name, b.category, b.plan, b.pro_until, b.published, b.owner_email, b.whatsapp, b.created_at,
+    (select count(*)::int from public.services s where s.business_id = b.id and s.active),
+    (select count(*)::int from public.bookings x where x.business_id = b.id
+       and (x.created_at at time zone 'Asia/Colombo') >= date_trunc('month', now() at time zone 'Asia/Colombo')),
+    (select count(*)::int from public.bookings x where x.business_id = b.id),
+    (select max(x.created_at) from public.bookings x where x.business_id = b.id),
+    b.auto_confirm,
+    public.reply_minutes(b.id),
+    (select count(*)::int from public.bookings x where x.business_id = b.id and x.status = 'new'
+       and x.date >= (now() at time zone 'Asia/Colombo')::date)
+  from public.businesses b
+  order by b.created_at desc;
+end $$;
+
+-- Add Pro time (months), counting from today or from the current end date if still active.
+create or replace function public.admin_add_pro(p_slug text, p_months int) returns date
+language plpgsql security definer set search_path = public as $$
+declare v date;
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+  if p_months not between 1 and 36 then raise exception 'BAD_MONTHS'; end if;
+  update public.businesses
+     set plan = 'pro',
+         pro_until = (greatest(coalesce(case when plan in ('pro','starter') then pro_until end, current_date), current_date) + make_interval(months => p_months))::date
+   where slug = p_slug returning pro_until into v;
+  if v is null then raise exception 'BUSINESS_NOT_FOUND'; end if;
+  return v;
+end $$;
+
+create or replace function public.admin_set_free(p_slug text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+  update public.businesses set plan = 'free', pro_until = null where slug = p_slug;
+  if not found then raise exception 'BUSINESS_NOT_FOUND'; end if;
+end $$;
+
+create or replace function public.admin_set_published(p_slug text, p_on boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'NOT_ADMIN'; end if;
+  update public.businesses set published = p_on where slug = p_slug;
+  if not found then raise exception 'BUSINESS_NOT_FOUND'; end if;
+end $$;
+
+revoke all on function public.is_admin(), public.admin_overview(), public.admin_add_pro(text, int),
+  public.admin_set_free(text), public.admin_set_published(text, boolean) from public;
+grant execute on function public.is_admin(), public.admin_overview(), public.admin_add_pro(text, int),
+  public.admin_set_free(text), public.admin_set_published(text, boolean) to authenticated;
